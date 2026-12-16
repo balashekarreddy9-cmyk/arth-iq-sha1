@@ -40,4 +40,4 @@ Pushes to `main` build and deploy to GitHub Pages via `.github/workflows/pages.y
 
 **One-time setup:** in **Settings → Pages**, set **Source** to **GitHub Actions**.
 
-> Note: GitHub Pages is static and cannot run the serverless `api/stock.js` handler, so live stock quotes require a serverless host (e.g., Vercel or Netlify).
+> Note: GitHub Pages is static and cannot run the serverless `api/stock.js` handler, so live stock quotes require a serverless host (e.g., Vercel or Netlify). 
