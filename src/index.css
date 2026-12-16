@@ -1,38 +1,222 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
   body {
-    @apply antialiased selection:bg-indigo-500 selection:text-white;
+    background-color: #07090e;
+    color: #f8fafc;
+    font-family: 'Inter', system-ui, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
   }
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+/* ---------- Sticky glass header ---------- */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: 60px;
+  background: rgba(7, 9, 14, 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid #1c2333;
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+/* ---------- Hero search strip ---------- */
+.hero-panel {
+  position: relative;
+  background: #0d111a;
+  border: 1px solid #1c2333;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+.hero-panel::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background: radial-gradient(560px 170px at 26% 72%, rgba(0, 229, 255, 0.11), transparent 68%);
 }
 
-/* Custom scrollbars */
+.search-input {
+  background: #07090e;
+  border: 1px solid #1c2333;
+  color: #f8fafc;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.search-input::placeholder {
+  color: #64748b;
+}
+.search-input:focus {
+  outline: none;
+  border-color: #00e5ff;
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.16), 0 0 28px -8px rgba(0, 229, 255, 0.55);
+}
+
+/* ---------- Sticky filter bar ---------- */
+.filter-bar {
+  position: sticky;
+  top: 60px;
+  z-index: 40;
+  background: rgba(7, 9, 14, 0.86);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(28, 35, 51, 0.75);
+}
+.pill-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.pill-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Filter pills ---------- */
+.filter-pill {
+  border: 1px solid #1c2333;
+  background: #0d111a;
+  color: #94a3b8;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  white-space: nowrap;
+}
+.filter-pill:hover {
+  border-color: #2e3a54;
+  color: #e2e8f0;
+}
+.filter-pill[aria-pressed='true'] {
+  background: #00e5ff;
+  border-color: #00e5ff;
+  color: #041016;
+  font-weight: 700;
+  box-shadow: 0 0 22px -6px rgba(0, 229, 255, 0.55);
+}
+
+/* ---------- Mode toggle ---------- */
+.mode-btn {
+  color: #64748b;
+  border: 1px solid transparent;
+  transition: color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.mode-btn:hover {
+  color: #e2e8f0;
+}
+.mode-btn[aria-pressed='true'] {
+  color: #f8fafc;
+  background: #1a2233;
+  box-shadow: inset 0 0 0 1px #2e3a54;
+}
+
+/* ---------- Quick picks ---------- */
+.quick-pick {
+  border: 1px solid #1c2333;
+  background: #0b0f17;
+  color: #94a3b8;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+.quick-pick:hover {
+  border-color: #2e3a54;
+  color: #f8fafc;
+}
+.quick-pick[aria-pressed='true'] {
+  background: #141b29;
+  border-color: #2e3a54;
+  color: #f8fafc;
+}
+
+/* ---------- Metric card ---------- */
+.metric-card {
+  position: relative;
+  background: #0d111a;
+  border: 1px solid #1c2333;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.metric-card:hover,
+.metric-card:focus-within {
+  border-color: #2e3a54;
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 34px -16px rgba(0, 0, 0, 0.85);
+}
+.metric-card:focus-visible {
+  outline: none;
+  border-color: #00e5ff;
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Analogy expansion (beginner mode, never covers the value) */
+.analogy-wrap {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease;
+}
+.metric-card:hover .analogy-wrap,
+.metric-card:focus-within .analogy-wrap {
+  max-height: 14rem;
+  opacity: 1;
+}
+
+/* ---------- Status badges ---------- */
+.badge-good {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.32);
+  color: #10b981;
+}
+.badge-avg {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #f59e0b;
+}
+.badge-weak {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.32);
+  color: #f43f5e;
+}
+
+/* ---------- Scrollbar ---------- */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
-
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.6);
+  background: #07090e;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: rgba(99, 102, 241, 0.3);
+  background: #1c2333;
   border-radius: 9999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(99, 102, 241, 0.6);
+  background: #2e3a54;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-in {
+  animation: fadeIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

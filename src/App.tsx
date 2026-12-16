@@ -1,293 +1,318 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  Building2, TrendingUp, DollarSign, PieChart, ShieldCheck, 
-  Layers, Search, BookOpen, GraduationCap, BarChart3, HelpCircle, 
-  ExternalLink, ArrowUpRight, ArrowDownRight, RefreshCw, AlertCircle
-} from 'lucide-react';
+import { Building2, Search, BarChart3, GraduationCap, AlertCircle } from 'lucide-react';
 import { INSTITUTIONAL_METRIC_CATEGORIES, type MetricDefinition } from './data/metrics';
 
+const QUICK_TICKERS = ['VOO', 'QQQ', 'BTC'];
+
+function hashString(input: string): number {
+  let hash = 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash = (hash << 5) - hash + input.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash);
+}
+
+function placeholderValue(metric: MetricDefinition, ticker: string): string {
+  const seed = hashString(`${ticker}:${metric.id}`);
+  const rand = (seed % 10000) / 10000;
+  const name = metric.name.toLowerCase();
+
+  if (name.includes('date')) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[seed % 12]} ${1 + (seed % 28)}, 2026`;
+  }
+
+  if (
+    ['yield', 'margin', 'growth', 'payout', 'ownership', 'short float', 'fcf conversion', 'roe', 'roa', 'roic', 'return on'].some(
+      (key) => name.includes(key)
+    )
+  ) {
+    return `${(rand * 45 + 1).toFixed(1)}%`;
+  }
+
+  if (
+    ['p/e', 'peg', 'p/s', 'p/b', 'p/fcf', 'ev/', 'ev/ebitda', 'ev/sales', 'ratio', 'turnover', 'beta', 'sharpe', 'coverage', 'days to cover', 'relative volume', 'debt-to'].some(
+      (key) => name.includes(key)
+    )
+  ) {
+    return `${(rand * 25 + 0.5).toFixed(2)}x`;
+  }
+
+  if (['volume', 'shares outstanding', 'short interest', 'float'].some((key) => name.includes(key))) {
+    return `${(rand * 90 + 10).toFixed(1)}M`;
+  }
+
+  if (
+    ['price', 'cap', 'value', 'cash', 'debt', 'revenue', 'profit', 'income', 'ebitda', 'flow', 'capex', 'capital', 'eps', 'dividend', 'equity'].some(
+      (key) => name.includes(key)
+    )
+  ) {
+    if (
+      ['cap', 'enterprise value', 'cash', 'debt', 'revenue', 'profit', 'income', 'ebitda', 'flow', 'capex', 'capital', 'equity'].some(
+        (key) => name.includes(key)
+      )
+    ) {
+      return `$${(rand * 900 + 100).toFixed(1)}B`;
+    }
+    return `$${(rand * 500 + 10).toFixed(2)}`;
+  }
+
+  return (rand * 100).toFixed(2);
+}
+
 export function App() {
-  // SET INSTITUTIONAL TERMINAL AS THE DEFAULT LANDING TAB PER REDDY'S INSTRUCTION
-  const [activeTab, setActiveTab] = useState<'calculator' | 'terminal'>('terminal');
-  const [metricMode, setMetricMode] = useState<'beginner' | 'pro'>('beginner');
-  const [terminalSearch, setTerminalSearch] = useState('');
+  const [metricMode, setMetricMode] = useState<'beginner' | 'pro'>('pro');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  
-  // Existing calculator state...
-  const [ticker, setTicker] = useState('AAPL');
-  const [loading, setLoading] = useState(false);
+  const [ticker, setTicker] = useState('VOO');
+  const [searchInput, setSearchInput] = useState('');
 
-  // Filter metrics for terminal
-  const filteredCategories = useMemo(() => {
-    return INSTITUTIONAL_METRIC_CATEGORIES.map(cat => {
-      const filteredMetrics = cat.metrics.filter(m => {
-        const matchesSearch = 
-          m.name.toLowerCase().includes(terminalSearch.toLowerCase()) ||
-          m.id.toLowerCase().includes(terminalSearch.toLowerCase()) ||
-          m.beginnerDescription.toLowerCase().includes(terminalSearch.toLowerCase()) ||
-          m.proDefinition.toLowerCase().includes(terminalSearch.toLowerCase());
-        
-        const matchesCategory = selectedCategory === 'all' || cat.id === selectedCategory;
-        return matchesSearch && matchesCategory;
-      });
-      return { ...cat, metrics: filteredMetrics };
-    }).filter(cat => cat.metrics.length > 0);
-  }, [terminalSearch, selectedCategory]);
+  const totalMetricCount = useMemo(
+    () => INSTITUTIONAL_METRIC_CATEGORIES.reduce((acc, cat) => acc + cat.metrics.length, 0),
+    []
+  );
 
-  const totalFilteredCount = useMemo(() => {
-    return filteredCategories.reduce((acc, cat) => acc + cat.metrics.length, 0);
-  }, [filteredCategories]);
+  const visibleCategories = useMemo(() => {
+    return INSTITUTIONAL_METRIC_CATEGORIES.filter(
+      (cat) => selectedCategory === 'all' || cat.id === selectedCategory
+    );
+  }, [selectedCategory]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const next = searchInput.trim().toUpperCase();
+    if (next) {
+      setTicker(next);
+      setSearchInput('');
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-slate-950">
-      {/* Navigation Header */}
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-              <Building2 className="w-6 h-6 text-slate-950" />
+    <div className="min-h-screen bg-canvas text-cloud flex flex-col font-sans selection:bg-accent selection:text-[#041016]">
+      {/* Compact sticky top nav */}
+      <header className="app-header">
+        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 h-full flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="grid h-9 w-9 place-items-center rounded-lg border border-hairline bg-[#111827] text-cloud">
+              <Building2 className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
-                ARTH-IQ
-              </h1>
-              <p className="text-xs text-slate-400">Institutional Financial Intelligence</p>
+              <div className="text-[15px] font-semibold leading-none tracking-tight text-cloud">ARTH-IQ</div>
+              <div className="mt-1 text-[11px] leading-none text-muted">Institutional Financial Intelligence</div>
             </div>
           </div>
 
-          <nav className="flex items-center space-x-2">
+          <div
+            className="inline-flex items-center gap-0.5 rounded-full border border-hairline bg-[#0B0F17] p-1"
+            role="group"
+            aria-label="Detail level"
+          >
             <button
-              onClick={() => setActiveTab('terminal')}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center space-x-2 ${
-                activeTab === 'terminal'
-                  ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-              }`}
+              type="button"
+              onClick={() => setMetricMode('pro')}
+              aria-pressed={metricMode === 'pro'}
+              className="mode-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             >
-              <BookOpen className="w-4 h-4 text-cyan-400" />
-              <span>🏛️ Institutional Terminal (60+ Metrics)</span>
+              <BarChart3 className="h-3.5 w-3.5" />
+              <span>Pro Analyst</span>
             </button>
-
             <button
-              onClick={() => setActiveTab('calculator')}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center space-x-2 ${
-                activeTab === 'calculator'
-                  ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-              }`}
+              type="button"
+              onClick={() => setMetricMode('beginner')}
+              aria-pressed={metricMode === 'beginner'}
+              className="mode-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             >
-              <BarChart3 className="w-4 h-4" />
-              <span>Valuation Calculator</span>
+              <GraduationCap className="h-3.5 w-3.5" />
+              <span>Beginner</span>
             </button>
-          </nav>
+          </div>
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        
-        {/* TAB 1: VALUATION CALCULATOR */}
-        {activeTab === 'calculator' && (
-          <div className="space-y-6">
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
-              <h2 className="text-xl font-semibold text-slate-100 mb-2">Stock Valuation & DCF Engine</h2>
-              <p className="text-slate-400 text-sm mb-4">Enter a ticker symbol to analyze financial health, valuation ratios, and projected returns.</p>
-              
-              <div className="flex gap-3">
-                <input
-                  type="text"
-                  value={ticker}
-                  onChange={(e) => setTicker(e.target.value.toUpperCase())}
-                  placeholder="e.g., AAPL, MSFT, GOOGL"
-                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-100 focus:outline-none focus:border-cyan-500 uppercase font-mono tracking-wider"
-                />
-                <button
-                  onClick={() => {
-                    setLoading(true);
-                    setTimeout(() => setLoading(false), 600);
-                  }}
-                  className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-6 py-2.5 rounded-xl transition-all shadow-lg shadow-cyan-500/20"
-                >
-                  {loading ? 'Analyzing...' : 'Analyze Ticker'}
-                </button>
+      <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 sm:px-6 py-5 space-y-4">
+        {/* Hero search strip */}
+        <section className="hero-panel rounded-xl animate-fade-in">
+          <div className="relative p-4 sm:p-5">
+            <div className="mb-4 flex items-start gap-3">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-hairline bg-[#111827] text-cloud">
+                <Building2 className="h-5 w-5" />
               </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 2: INSTITUTIONAL TERMINAL (60+ METRICS) */}
-        {activeTab === 'terminal' && (
-          <div className="space-y-6">
-            {/* REDDY'S VERIFIED INSTITUTIONAL BANNER */}
-            <div className="bg-gradient-to-r from-cyan-950/80 via-blue-950/60 to-slate-900 border border-cyan-500/40 rounded-2xl p-6 shadow-2xl flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <div className="p-3 bg-cyan-500/20 border border-cyan-500/40 rounded-xl text-cyan-400">
-                  <Building2 className="w-8 h-8" />
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-cyan-400 uppercase tracking-widest mb-1">
-                    🟢 ACTIVE LANDING VIEW • 60+ INSTITUTIONAL METRICS
-                  </div>
-                  <h2 className="text-2xl font-bold text-slate-100">
-                    Institutional Terminal & Metric Dictionary
-                  </h2>
-                  <p className="text-sm text-slate-300 mt-0.5">
-                    Live professional reference featuring valuation, profitability, leverage, cash flow, and solvency metrics for equity research.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Terminal Header & Mode Toggle */}
-            <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h3 className="text-xl font-bold tracking-tight text-slate-100">
-                  Metric Reference & Glossary
-                </h3>
-                <p className="text-slate-400 text-sm mt-1">
-                  Comprehensive reference guide for all {totalFilteredCount}+ financial metrics used by hedge funds and equity research analysts.
+                <h1 className="text-lg font-semibold leading-tight tracking-tight text-cloud">Stock Metrics</h1>
+                <p className="mt-0.5 text-[13px] text-silver">
+                  Search any ticker to explore its{' '}
+                  <span className="font-semibold text-cloud tabular-nums">{totalMetricCount}</span> key metrics.
                 </p>
               </div>
-
-              {/* Beginner vs Pro Toggle */}
-              <div className="flex items-center bg-slate-950 p-1.5 rounded-xl border border-slate-800 self-start md:self-auto">
-                <button
-                  onClick={() => setMetricMode('beginner')}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
-                    metricMode === 'beginner'
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <GraduationCap className="w-4 h-4" />
-                  <span>🟢 Beginner Mode</span>
-                </button>
-                <button
-                  onClick={() => setMetricMode('pro')}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
-                    metricMode === 'pro'
-                      ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <BarChart3 className="w-4 h-4" />
-                  <span>📊 Pro Analyst Mode</span>
-                </button>
-              </div>
             </div>
 
-            {/* Search & Category Filter Bar */}
-            <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-              {/* Search Bar */}
-              <div className="relative w-full md:w-96">
-                <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+            <form onSubmit={handleSearch} className="flex flex-col gap-2.5 sm:flex-row">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <input
                   type="text"
-                  value={terminalSearch}
-                  onChange={(e) => setTerminalSearch(e.target.value)}
-                  placeholder="Search 60+ metrics (e.g., ROIC, EV/EBITDA)..."
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-cyan-500 placeholder-slate-500"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value.toUpperCase())}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="Search ticker (e.g., AAPL, MSFT, VOO)..."
+                  aria-label="Search ticker"
+                  className="search-input h-10 w-full rounded-lg pl-9 pr-3 font-mono text-sm uppercase tracking-wider placeholder:font-sans placeholder:normal-case placeholder:tracking-normal"
                 />
               </div>
+              <button
+                type="submit"
+                className="h-10 shrink-0 rounded-lg bg-[#00E5FF] px-5 text-sm font-semibold text-[#041016] transition-colors hover:bg-[#40ecff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+              >
+                Search
+              </button>
+            </form>
 
-              {/* Category Filter Pills */}
-              <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 scrollbar-thin">
-                <button
-                  onClick={() => setSelectedCategory('all')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
-                    selectedCategory === 'all'
-                      ? 'bg-cyan-500 text-slate-950 font-semibold shadow-md shadow-cyan-500/20'
-                      : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
-                  }`}
-                >
-                  All Categories
-                </button>
-                {INSTITUTIONAL_METRIC_CATEGORIES.map(cat => (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="text-[11px] text-muted">Quick picks:</span>
+              <div className="flex flex-wrap items-center gap-2">
+                {QUICK_TICKERS.map((chip) => (
                   <button
-                    key={cat.id}
-                    onClick={() => setSelectedCategory(cat.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
-                      selectedCategory === cat.id
-                        ? 'bg-cyan-500 text-slate-950 font-semibold shadow-md shadow-cyan-500/20'
-                        : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
-                    }`}
+                    key={chip}
+                    type="button"
+                    onClick={() => setTicker(chip)}
+                    aria-pressed={ticker === chip}
+                    className="quick-pick rounded-full px-3 py-1 font-mono text-[11px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                   >
-                    {cat.name}
+                    {chip}
                   </button>
                 ))}
               </div>
             </div>
-
-            {/* Categories & Metric Cards Grid */}
-            <div className="space-y-8">
-              {filteredCategories.length === 0 ? (
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center">
-                  <AlertCircle className="w-12 h-12 text-slate-500 mx-auto mb-3" />
-                  <h3 className="text-lg font-semibold text-slate-200">No metrics found</h3>
-                  <p className="text-sm text-slate-400 mt-1">Try adjusting your search query or category filter.</p>
-                </div>
-              ) : (
-                filteredCategories.map(category => (
-                  <div key={category.id} className="bg-slate-900/50 border border-slate-800 rounded-2xl p-6 shadow-lg">
-                    <div className="border-b border-slate-800 pb-4 mb-6 flex items-center justify-between">
-                      <div>
-                        <h3 className="text-lg font-bold text-slate-100 flex items-center space-x-2">
-                          <span>{category.name}</span>
-                          <span className="text-xs font-normal px-2.5 py-0.5 rounded-full bg-slate-800 text-cyan-400 border border-slate-700">
-                            {category.metrics.length} metrics
-                          </span>
-                        </h3>
-                        <p className="text-xs text-slate-400 mt-1">{category.description}</p>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {category.metrics.map((metric: MetricDefinition) => (
-                        <div 
-                          key={metric.id}
-                          className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl p-5 transition-all flex flex-col justify-between shadow-sm hover:shadow-md"
-                        >
-                          <div>
-                            <div className="flex items-start justify-between gap-2 mb-2">
-                              <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                                {metric.id}
-                              </span>
-                            </div>
-
-                            <h4 className="text-sm font-semibold text-slate-200 mb-2">{metric.name}</h4>
-
-                            {metricMode === 'beginner' ? (
-                              <p className="text-xs text-slate-400 leading-relaxed mb-4">
-                                {metric.beginnerDescription || 'No beginner description available.'}
-                              </p>
-                            ) : (
-                              <div className="space-y-2 mb-4">
-                                <p className="text-xs text-slate-300 leading-relaxed font-mono bg-slate-950 p-2 rounded border border-slate-800/80">
-                                  {metric.proDefinition}
-                                </p>
-                                {metric.formula && (
-                                  <div className="text-[11px] text-cyan-400/90 font-mono">
-                                    Formula: {metric.formula}
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="border-t border-slate-800/80 pt-3 mt-auto flex items-center justify-between text-[11px]">
-                            <span className="text-slate-500">Importance:</span>
-                            <span className="font-medium text-slate-300">{metric.importance}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
           </div>
-        )}
+        </section>
+
+        {/* Active ticker */}
+        <div className="flex items-center gap-2 text-xs">
+          <span className="text-muted">Showing metrics for</span>
+          <span className="inline-flex items-center rounded-md border border-hairline bg-surface px-2 py-1 font-mono text-xs font-semibold text-cloud tabular-nums">
+            {ticker}
+          </span>
+        </div>
+
+        {/* Sticky category filter bar */}
+        <div className="filter-bar -mx-4 px-4 py-2.5 sm:-mx-6 sm:px-6">
+          <div className="relative">
+            <div className="pill-scroll flex items-center gap-2 overflow-x-auto pr-12">
+              <button
+                type="button"
+                onClick={() => setSelectedCategory('all')}
+                aria-pressed={selectedCategory === 'all'}
+                className="filter-pill rounded-full px-3 py-1.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+              >
+                All
+                <span className="ml-1 tabular-nums opacity-70">{totalMetricCount}</span>
+              </button>
+              {INSTITUTIONAL_METRIC_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.id)}
+                  aria-pressed={selectedCategory === cat.id}
+                  className="filter-pill rounded-full px-3 py-1.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                >
+                  {metricMode === 'pro' ? cat.name : cat.plainEnglishName}
+                  <span className="ml-1 tabular-nums opacity-70">{cat.metrics.length}</span>
+                </button>
+              ))}
+            </div>
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-canvas to-transparent" />
+          </div>
+        </div>
+
+        {/* Category sections + 4-col grid */}
+        <div className="space-y-8 pt-1">
+          {visibleCategories.length === 0 ? (
+            <div className="rounded-xl border border-hairline bg-surface p-12 text-center animate-fade-in">
+              <AlertCircle className="mx-auto mb-3 h-12 w-12 text-muted" />
+              <p className="text-sm font-semibold text-cloud">No metrics found</p>
+              <p className="mt-1 text-xs text-muted">Try a different category.</p>
+            </div>
+          ) : (
+            visibleCategories.map((category) => (
+              <section key={category.id} className="animate-fade-in">
+                <div className="mb-3 flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-sm font-semibold tracking-tight text-cloud">
+                    {metricMode === 'pro' ? category.name : category.plainEnglishName}
+                  </h2>
+                  <span className="rounded-full border border-hairline bg-surface px-2 py-0.5 text-[11px] font-medium text-silver tabular-nums">
+                    {category.metrics.length} metrics
+                  </span>
+                </div>
+                <p className="-mt-1 mb-4 text-xs text-muted">{category.description}</p>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {category.metrics.map((metric: MetricDefinition) => (
+                    <article key={metric.id} tabIndex={0} className="metric-card flex flex-col p-4">
+                      <h3 className="text-[13px] font-medium leading-snug text-silver">{metric.name}</h3>
+                      <div className="mt-2 font-mono text-[26px] font-semibold leading-none tracking-tight text-cloud tabular-nums">
+                        {placeholderValue(metric, ticker)}
+                      </div>
+
+                      {metric.idealRange && (
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                          <span className="badge-good inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none">
+                            Good {metric.idealRange.good}
+                          </span>
+                          <span className="badge-avg inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none">
+                            Avg {metric.idealRange.average}
+                          </span>
+                          <span className="badge-weak inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none">
+                            Weak {metric.idealRange.weak}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="mt-auto pt-3">
+                        <div className="border-t border-[#151C2A] pt-3">
+                          {metricMode === 'pro' ? (
+                            <p className="font-mono text-[11px] leading-relaxed text-silver">
+                              {metric.formula ?? 'No formula available.'}
+                            </p>
+                          ) : (
+                            <p className="text-xs leading-relaxed text-muted">
+                              {metric.beginnerDescription}
+                            </p>
+                          )}
+
+                          {metricMode === 'beginner' && metric.analogy && (
+                            <div className="analogy-wrap">
+                              <div className="mt-3 rounded-lg border border-hairline bg-[#0A0E16] p-2.5">
+                                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-silver">
+                                  Everyday Analogy
+                                </span>
+                                <p className="text-xs leading-relaxed text-silver">{metric.analogy}</p>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ))
+          )}
+        </div>
       </main>
+
+      {/* Footer */}
+      <footer className="border-t border-hairline/80">
+        <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-2 px-4 py-6 text-[11px] text-muted sm:flex-row sm:px-6">
+          <div className="flex items-center gap-2">
+            <Building2 className="h-3.5 w-3.5 text-silver" />
+            <span className="font-semibold text-silver">ARTH-IQ</span>
+            <span>· Institutional Financial Intelligence</span>
+          </div>
+          <p>Educational reference only. Not investment advice.</p>
+          <p className="font-mono tabular-nums">v1.0</p>
+        </div>
+      </footer>
     </div>
   );
 }

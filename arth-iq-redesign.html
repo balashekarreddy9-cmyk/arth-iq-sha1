@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="ARTH-IQ — Institutional Financial Intelligence" />
+  <title>ARTH-IQ — Institutional Financial Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            canvas: '#07090E',
+            surface: '#0D111A',
+            hairline: '#1C2333',
+            lift: '#2E3A54',
+            cloud: '#F8FAFC',
+            silver: '#94A3B8',
+            muted: '#64748B',
+            accent: '#00E5FF',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { -webkit-font-smoothing: antialiased; }
+    html { color-scheme: dark; scroll-behavior: smooth; }
+    body {
+      background-color: #07090E;
+      color: #F8FAFC;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .font-mono, .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* ---------- Sticky glass header ---------- */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: 60px;
+      background: rgba(7, 9, 14, 0.72);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      backdrop-filter: blur(18px) saturate(140%);
+      border-bottom: 1px solid #1C2333;
+    }
+
+    /* ---------- Hero search strip ---------- */
+    .hero-panel {
+      position: relative;
+      background: #0D111A;
+      border: 1px solid #1C2333;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+    }
+    .hero-panel::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      pointer-events: none;
+      background: radial-gradient(560px 170px at 26% 72%, rgba(0, 229, 255, 0.11), transparent 68%);
+    }
+
+    .search-input {
+      background: #07090E;
+      border: 1px solid #1C2333;
+      color: #F8FAFC;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .search-input::placeholder { color: #64748B; }
+    .search-input:focus {
+      outline: none;
+      border-color: #00E5FF;
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.16), 0 0 28px -8px rgba(0, 229, 255, 0.55);
+    }
+
+    /* ---------- Sticky filter bar ---------- */
+    .filter-bar {
+      position: sticky;
+      top: 60px;
+      z-index: 40;
+      background: rgba(7, 9, 14, 0.86);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(28, 35, 51, 0.75);
+    }
+    .pill-scroll {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .pill-scroll::-webkit-scrollbar { display: none; }
+
+    /* ---------- Filter pills ---------- */
+    .filter-pill {
+      border: 1px solid #1C2333;
+      background: #0D111A;
+      color: #94A3B8;
+      transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+    .filter-pill:hover {
+      border-color: #2E3A54;
+      color: #E2E8F0;
+    }
+    .filter-pill[aria-pressed="true"] {
+      background: #00E5FF;
+      border-color: #00E5FF;
+      color: #041016;
+      font-weight: 700;
+      box-shadow: 0 0 22px -6px rgba(0, 229, 255, 0.55);
+    }
+
+    /* ---------- Mode toggle ---------- */
+    .mode-btn {
+      color: #64748B;
+      border: 1px solid transparent;
+      transition: color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .mode-btn:hover { color: #E2E8F0; }
+    .mode-btn[aria-pressed="true"] {
+      color: #F8FAFC;
+      background: #1A2233;
+      box-shadow: inset 0 0 0 1px #2E3A54;
+    }
+
+    /* ---------- Quick picks ---------- */
+    .quick-pick {
+      border: 1px solid #1C2333;
+      background: #0B0F17;
+      color: #94A3B8;
+      transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+    }
+    .quick-pick:hover { border-color: #2E3A54; color: #F8FAFC; }
+    .quick-pick[aria-pressed="true"] {
+      background: #141B29;
+      border-color: #2E3A54;
+      color: #F8FAFC;
+    }
+
+    /* ---------- Metric card ---------- */
+    .metric-card {
+      position: relative;
+      background: #0D111A;
+      border: 1px solid #1C2333;
+      border-radius: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .metric-card:hover,
+    .metric-card:focus-within {
+      border-color: #2E3A54;
+      transform: translateY(-2px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 34px -16px rgba(0, 0, 0, 0.85);
+    }
+    .metric-card:focus-visible {
+      outline: none;
+      border-color: #00E5FF;
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    /* Analogy expansion (beginner mode, never covers the value) */
+    .analogy-wrap {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease;
+    }
+    .metric-card:hover .analogy-wrap,
+    .metric-card:focus-within .analogy-wrap {
+      max-height: 14rem;
+      opacity: 1;
+    }
+
+    /* ---------- Status badges ---------- */
+    .badge-good { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.32); color: #10B981; }
+    .badge-avg  { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.32); color: #F59E0B; }
+    .badge-weak { background: rgba(244, 63, 94, 0.12);  border-color: rgba(244, 63, 94, 0.32);  color: #F43F5E; }
+
+    /* ---------- Scrollbar ---------- */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #07090E; }
+    ::-webkit-scrollbar-thumb { background: #1C2333; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2E3A54; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-canvas text-cloud min-h-screen flex flex-col selection:bg-[#00E5FF] selection:text-[#041016]">
+
+  <!-- Compact sticky top nav -->
+  <header class="app-header">
+    <div class="mx-auto max-w-[1400px] px-4 sm:px-6 h-full flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="grid h-9 w-9 place-items-center rounded-lg border border-hairline bg-[#111827] text-cloud">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/>
+            <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>
+            <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>
+            <path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="text-[15px] font-semibold leading-none tracking-tight text-cloud">ARTH-IQ</div>
+          <div class="mt-1 text-[11px] leading-none text-muted">Institutional Financial Intelligence</div>
+        </div>
+      </div>
+
+      <div id="modeToggle" class="inline-flex items-center gap-0.5 rounded-full border border-hairline bg-[#0B0F17] p-1" role="group" aria-label="Detail level">
+        <button type="button" data-mode="pro" aria-pressed="true" class="mode-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          <span>Pro Analyst</span>
+        </button>
+        <button type="button" data-mode="beginner" aria-pressed="false" class="mode-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          <span>Beginner</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-[1400px] flex-1 px-4 sm:px-6 py-5 space-y-4">
+
+    <!-- Hero search strip -->
+    <section class="hero-panel rounded-xl animate-fade-in">
+      <div class="relative p-4 sm:p-5">
+        <div class="mb-4 flex items-start gap-3">
+          <div class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-hairline bg-[#111827] text-cloud">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/>
+              <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>
+              <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>
+              <path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-semibold leading-tight tracking-tight text-cloud">Stock Metrics</h1>
+            <p class="mt-0.5 text-[13px] text-silver">
+              Search any ticker to explore its <span id="totalCount" class="font-semibold text-cloud tabular-nums">76</span> key metrics.
+            </p>
+          </div>
+        </div>
+
+        <form id="searchForm" class="flex flex-col gap-2.5 sm:flex-row">
+          <div class="relative flex-1">
+            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input
+              id="searchInput"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Search ticker (e.g., AAPL, MSFT, VOO)..."
+              aria-label="Search ticker"
+              class="search-input h-10 w-full rounded-lg pl-9 pr-3 font-mono text-sm uppercase tracking-wider placeholder:font-sans placeholder:normal-case placeholder:tracking-normal"
+            />
+          </div>
+          <button
+            type="submit"
+            class="h-10 shrink-0 rounded-lg bg-[#00E5FF] px-5 text-sm font-semibold text-[#041016] transition-colors hover:bg-[#40ecff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+          >
+            Search
+          </button>
+        </form>
+
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-muted">Quick picks:</span>
+          <div id="quickPicks" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active ticker -->
+    <div class="flex items-center gap-2 text-xs">
+      <span class="text-muted">Showing metrics for</span>
+      <span id="activeTicker" class="inline-flex items-center rounded-md border border-hairline bg-surface px-2 py-1 font-mono text-xs font-semibold text-cloud tabular-nums">VOO</span>
+    </div>
+
+    <!-- Sticky category filter bar -->
+    <div class="filter-bar -mx-4 px-4 py-2.5 sm:-mx-6 sm:px-6">
+      <div class="relative">
+        <div id="categoryPills" class="pill-scroll flex items-center gap-2 overflow-x-auto pr-12"></div>
+        <div class="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-canvas to-transparent"></div>
+      </div>
+    </div>
+
+    <!-- Category sections + 4-col bento grid -->
+    <div id="sections" class="space-y-8 pt-1"></div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-hairline/80">
+    <div class="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-2 px-4 py-6 text-[11px] text-muted sm:flex-row sm:px-6">
+      <div class="flex items-center gap-2">
+        <svg class="h-3.5 w-3.5 text-silver" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>
+        </svg>
+        <span class="font-semibold text-silver">ARTH-IQ</span>
+        <span>· Institutional Financial Intelligence</span>
+      </div>
+      <p>Educational reference only. Not investment advice.</p>
+      <p class="font-mono tabular-nums">v1.0</p>
+    </div>
+  </footer>
+
+  <script>
+    const DATA = [{"id":"store_size","name":"Market Size & Trading Liquidity","plainEnglishName":"Store Size & Price Tags","description":"How big the company is and what its shares cost right now.","metrics":[{"id":"share_price","name":"Share Price","category":"store_size","beginnerDescription":"Market cost to buy one single share.","formula":"Market Cap / Total Shares Outstanding","analogy":"Price of one pizza slice—doesn't tell you the whole pizza's price without knowing the slice count."},{"id":"market_cap","name":"Market Cap","category":"store_size","beginnerDescription":"Total market value of all shares combined.","formula":"Share Price × Total Shares Outstanding","analogy":"Price tag to buy the whole pizza at today's rate."},{"id":"enterprise_value","name":"Enterprise Value (EV)","category":"store_size","beginnerDescription":"True takeover price after debt and cash.","formula":"Market Cap + Total Debt − Cash & Equivalents","analogy":"Buying a house for sticker price, plus unpaid bills, minus cash left in the safe."},{"id":"volume","name":"Volume","category":"store_size","beginnerDescription":"Total shares traded during the current session.","formula":"Total Shares Traded Today","analogy":"Cars driving through a tollbooth today—more cars means a busier market."},{"id":"average_volume","name":"Average Volume","category":"store_size","beginnerDescription":"Typical daily shares traded over 30 or 90 days.","formula":"Total Volume Over N Days / N","analogy":"Normal daily foot traffic on a typical weekday."},{"id":"relative_volume","name":"Relative Volume","category":"store_size","beginnerDescription":"Today's trading activity vs. an average day.","formula":"Current Volume / Average Volume","idealRange":{"good":"2.0x","average":"1.0x","weak":"0.5x"},"analogy":"A coffee shop getting 300 customers instead of its usual 100—3x normal traffic."},{"id":"shares_outstanding","name":"Shares Outstanding","category":"store_size","beginnerDescription":"Total shares currently held by investors and insiders.","formula":"Issued Shares − Treasury Shares","analogy":"Total slices a company pie is cut into."},{"id":"float","name":"Float","category":"store_size","beginnerDescription":"Portion of shares available for public trading.","formula":"Shares Outstanding − Restricted Shares","analogy":"Open concert seats available to the public, excluding VIP-reserved seats."},{"id":"week_52_high_low","name":"52-Week High / Low","category":"store_size","beginnerDescription":"Highest and lowest prices over the past year.","formula":"Highest & Lowest Prices Over 52 Weeks","analogy":"Highest and lowest temperatures over the past 12 months."},{"id":"bid_ask","name":"Bid / Ask","category":"store_size","beginnerDescription":"Top buyer offer vs. lowest seller price.","formula":"Highest Buyer Bid vs. Lowest Seller Ask","analogy":"Buyer offers $18,000 for a car (Bid); seller asks $18,200 (Ask)."},{"id":"bid_ask_spread","name":"Bid-Ask Spread","category":"store_size","beginnerDescription":"Price gap between top buyer offer and seller price.","formula":"Ask Price − Bid Price","idealRange":{"good":"0.05%","average":"0.30%","weak":"1.0%+"},"analogy":"Gap between what a currency booth buys vs. sells dollars for—smaller gaps cost less to trade."},{"id":"extended_hours_price","name":"Pre-Market / After-Hours Price","category":"store_size","beginnerDescription":"Share price traded outside regular market hours.","formula":"Latest Trade Outside 9:30 AM – 4:00 PM ET","analogy":"Buying snacks at a quiet 3 AM shop before the main store opens."}]},{"id":"valuation","name":"Valuation Multiples","plainEnglishName":"Is It a Good Deal?","description":"Valuation multiples that compare price against profits, sales, and cash.","metrics":[{"id":"trailing_pe","name":"Trailing P/E","category":"valuation","beginnerDescription":"Years of past profits to equal the stock price.","formula":"Share Price / Trailing 12-Month EPS","idealRange":{"good":"8x","average":"21x","weak":"35x+"},"analogy":"Buying a $150k laundromat making $10k/year—15 years of profit to match the price."},{"id":"forward_pe","name":"Forward P/E","category":"valuation","beginnerDescription":"Years of expected future profits to equal price.","formula":"Share Price / Estimated Future 12-Month EPS","idealRange":{"good":"10x","average":"18x","weak":"30x+"},"analogy":"Pricing a rental by next year's expected rent after upgrades rather than last year's rent."},{"id":"shiller_pe","name":"Shiller P/E (CAPE)","category":"valuation","beginnerDescription":"Price vs. 10-year average inflation-adjusted profit.","formula":"Share Price / 10-Yr Avg Inflation-Adjusted EPS","idealRange":{"good":"10x","average":"18x","weak":"30x+"},"analogy":"Judging a farm by its 10-year average harvest instead of one bumper or drought year."},{"id":"peg_ratio","name":"PEG Ratio","category":"valuation","beginnerDescription":"Valuation multiple adjusted for growth speed.","formula":"P/E Ratio / Annual EPS Growth Rate (%)","idealRange":{"good":"0.8","average":"1.2","weak":"2.0+"},"analogy":"Paying double for a home in a town whose values grow triple as fast."},{"id":"price_to_sales","name":"Price-to-Sales (P/S)","category":"valuation","beginnerDescription":"Company valuation divided by annual sales.","formula":"Market Cap / Total Revenue","idealRange":{"good":"1x","average":"3.5x","weak":"8x+"},"analogy":"Paying $1M for a shop bringing in $500k a year in sales—2x yearly sales."},{"id":"price_to_book","name":"Price-to-Book (P/B)","category":"valuation","beginnerDescription":"Market price vs. accounting net worth.","formula":"Share Price / Book Value Per Share","idealRange":{"good":"1.0x","average":"2.2x","weak":"5.0x+"},"analogy":"Paying $120k for trucks and cash worth $100k after paying off all loans."},{"id":"price_to_fcf","name":"Price-to-Free Cash Flow (P/FCF)","category":"valuation","beginnerDescription":"Valuation divided by annual spare cash.","formula":"Market Cap / Free Cash Flow","idealRange":{"good":"12x","average":"20x","weak":"35x+"},"analogy":"Paying $100k for vending machines that net $6.5k of spendable cash a year."},{"id":"ev_ebitda","name":"EV/EBITDA","category":"valuation","beginnerDescription":"Takeover price vs. core operating cash profit.","formula":"Enterprise Value / EBITDA","idealRange":{"good":"7x","average":"11x","weak":"20x+"},"analogy":"Comparing car-wash buyout prices (including debt) against raw operating cash profit."},{"id":"ev_sales","name":"EV/Sales","category":"valuation","beginnerDescription":"Takeover price vs. annual revenue.","formula":"Enterprise Value / Total Revenue","idealRange":{"good":"1x","average":"3.5x","weak":"8x+"},"analogy":"Comparing all-in buyout cost (including debt) against total yearly sales."},{"id":"earnings_yield","name":"Earnings Yield","category":"valuation","beginnerDescription":"Annual profit percentage relative to share price.","formula":"EPS / Share Price","idealRange":{"good":"8%+","average":"5%","weak":"3%"},"analogy":"A $100 stock earning $7/share gives a 7% earnings yield—easy to compare to bonds or savings."}]},{"id":"lemonade_stand","name":"Income Statement Fundamentals","plainEnglishName":"Lemonade Stand Math","description":"The income statement, from top-line sales down to final profit.","metrics":[{"id":"revenue","name":"Revenue (Top Line)","category":"lemonade_stand","beginnerDescription":"Total money collected from customers before expenses.","formula":"Units Sold × Average Selling Price","analogy":"All money rung up at a restaurant register before paying food, staff, rent, or taxes."},{"id":"gross_profit","name":"Gross Profit","category":"lemonade_stand","beginnerDescription":"Sales minus direct product costs.","formula":"Revenue − Cost of Goods Sold (COGS)","analogy":"Selling $10k of bread after spending $3.5k on flour and yeast leaves $6.5k."},{"id":"operating_income","name":"Operating Income (EBIT)","category":"lemonade_stand","beginnerDescription":"Profit from core operations before interest and taxes.","formula":"Gross Profit − Operating Expenses","analogy":"Store profit after ingredients, rent, and wages, before loan interest and taxes."},{"id":"ebitda","name":"EBITDA","category":"lemonade_stand","beginnerDescription":"Operating profit with non-cash wear-and-tear added back.","formula":"Operating Income + Depreciation + Amortization","analogy":"Gym cash profit before subtracting paper write-downs on old treadmills."},{"id":"net_income","name":"Net Income (Bottom Line)","category":"lemonade_stand","beginnerDescription":"Final profit left after every bill, interest, and tax.","formula":"Revenue − All Expenses, Interest & Taxes","analogy":"Final take-home profit after every supplier, lender, worker, and tax bill is paid."},{"id":"eps","name":"EPS (Earnings Per Share)","category":"lemonade_stand","beginnerDescription":"Net profit belonging to each share.","formula":"(Net Income − Preferred Divs) / Avg Shares","analogy":"Splitting $100k of profit evenly across 50k shares gives $2 per share."},{"id":"diluted_eps","name":"Diluted EPS","category":"lemonade_stand","beginnerDescription":"Profit per share if all stock options convert.","formula":"(Net Income − Preferred Divs) / Diluted Shares","analogy":"Splitting profit if every option holder and voucher cashes in for shares at once."}]},{"id":"profitability","name":"Profitability & Operational Efficiency","plainEnglishName":"How Good Is the Business?","description":"Margins and returns that show how efficiently the business converts sales into profit.","metrics":[{"id":"gross_margin","name":"Gross Margin","category":"profitability","beginnerDescription":"Sales percentage kept after direct product costs.","formula":"(Revenue − COGS) / Revenue","idealRange":{"good":"50%+","average":"35%","weak":"20%"},"analogy":"Software selling a $100 license for $15 cost (85%) vs. groceries costing $75 (25%)."},{"id":"operating_margin","name":"Operating Margin","category":"profitability","beginnerDescription":"Revenue percentage kept after core operating bills.","formula":"Operating Income (EBIT) / Revenue","idealRange":{"good":"20%+","average":"15%","weak":"5%"},"analogy":"Cents left per sales dollar after paying staff, rent, power, and upkeep."},{"id":"net_profit_margin","name":"Net Profit Margin","category":"profitability","beginnerDescription":"Sales percentage turning into final bottom-line profit.","formula":"Net Income / Revenue","idealRange":{"good":"15%+","average":"10%","weak":"5%"},"analogy":"Pure profit kept out of every $100 in sales after all bills and taxes."},{"id":"roe","name":"ROE (Return on Equity)","category":"profitability","beginnerDescription":"Profit earned on shareholders' invested equity.","formula":"Net Income / Shareholders' Equity","idealRange":{"good":"18%+","average":"12%","weak":"8%"},"analogy":"Putting $200k of your own money into a business and making $36k profit (18%)."},{"id":"roa","name":"ROA (Return on Assets)","category":"profitability","beginnerDescription":"Profit earned on total company assets.","formula":"Net Income / Total Assets","idealRange":{"good":"8%+","average":"6%","weak":"2%"},"analogy":"Comparing an airline needing costly jets against a consultancy needing mostly laptops."},{"id":"roic","name":"ROIC (Return on Invested Capital)","category":"profitability","beginnerDescription":"Profit earned on all debt and equity invested.","formula":"NOPAT / Invested Capital","idealRange":{"good":"15%+","average":"11%","weak":"6%"},"analogy":"Borrowing at 6% to build a factory that earns 16% on total money invested."},{"id":"asset_turnover","name":"Asset Turnover","category":"profitability","beginnerDescription":"Sales dollars generated per dollar of assets owned.","formula":"Revenue / Average Total Assets","idealRange":{"good":"1.5x+","average":"1.1x","weak":"0.5x"},"analogy":"A corner shop making $1.5M yearly sales from $500k of equipment (3.0x)."},{"id":"inventory_turnover","name":"Inventory Turnover","category":"profitability","beginnerDescription":"How many times a year inventory sells and restocks.","formula":"COGS / Average Inventory","idealRange":{"good":"8x+","average":"6x","weak":"2x"},"analogy":"Fresh produce selling out weekly (52x/yr) vs. luxury watches turning a couple times a year."}]},{"id":"cash_flow","name":"Cash Flow Generation","plainEnglishName":"Real Cash in the Bank","description":"Cash generation and how much of it is truly free to keep.","metrics":[{"id":"operating_cash_flow","name":"Operating Cash Flow (OCF)","category":"cash_flow","beginnerDescription":"Actual cash generated by normal operations.","formula":"Net Income + Non-Cash Items ± Working Capital","analogy":"Cash checks actually clearing the bank, not just invoices written on paper."},{"id":"capex","name":"CapEx (Capital Expenditures)","category":"cash_flow","beginnerDescription":"Cash spent to buy or upgrade long-term assets.","formula":"Cash Spent on Property, Plant & Equipment","analogy":"Buying delivery vans or upgrading factory machines for future years."},{"id":"free_cash_flow","name":"Free Cash Flow (FCF)","category":"cash_flow","beginnerDescription":"Real cash left after operating costs and CapEx.","formula":"Operating Cash Flow − CapEx","analogy":"Spendable cash left in the bank after paying bills and buying needed equipment."},{"id":"fcf_yield","name":"FCF Yield","category":"cash_flow","beginnerDescription":"Annual free cash flow as a percentage of market value.","formula":"Free Cash Flow / Market Cap","idealRange":{"good":"6%+","average":"4.5%","weak":"2%"},"analogy":"A $1M rental property netting $60k/year after repairs gives a 6% cash yield."},{"id":"fcf_conversion","name":"FCF Conversion","category":"cash_flow","beginnerDescription":"Percentage of accounting profit becoming real free cash.","formula":"Free Cash Flow / Net Income","idealRange":{"good":"95%+","average":"80%","weak":"50%"},"analogy":"Checking how much of a $100M paper profit actually lands as real cash."}]},{"id":"growth","name":"Growth Rates","plainEnglishName":"Getting Bigger","description":"Growth rates across sales, profit, cash, and net worth.","metrics":[{"id":"revenue_growth","name":"Revenue Growth","category":"growth","beginnerDescription":"Year-over-year percentage jump in customer sales.","formula":"(Current Revenue − Prior Revenue) / Prior Revenue","idealRange":{"good":"15%+","average":"10%","weak":"2%"},"analogy":"A cafe's yearly sales rising from $400k to $460k (+15%)."},{"id":"eps_growth","name":"EPS Growth","category":"growth","beginnerDescription":"Year-over-year percentage jump in profit per share.","formula":"(Current EPS − Prior EPS) / Prior EPS","idealRange":{"good":"15%+","average":"11%","weak":"0%"},"analogy":"Each single share earning more profit this year than last year."},{"id":"ebitda_growth","name":"EBITDA Growth","category":"growth","beginnerDescription":"Year-over-year percentage jump in core cash profit.","formula":"(Current EBITDA − Prior EBITDA) / Prior EBITDA","idealRange":{"good":"12%+","average":"8.5%","weak":"0%"},"analogy":"The business's core cash-making engine growing year over year."},{"id":"fcf_growth","name":"FCF Growth","category":"growth","beginnerDescription":"Year-over-year percentage jump in real leftover cash.","formula":"(Current FCF − Prior FCF) / Prior FCF","idealRange":{"good":"12%+","average":"8.5%","weak":"0%"},"analogy":"Surplus cash left over each year growing bigger than last year's."},{"id":"book_value_growth","name":"Book Value Growth","category":"growth","beginnerDescription":"Year-over-year percentage growth in net worth.","formula":"(Current Book Value − Prior Book) / Prior Book","idealRange":{"good":"12%+","average":"9%","weak":"2%"},"analogy":"Tracking your net worth (assets minus debt) rising steadily each year."}]},{"id":"balance_sheet","name":"Balance Sheet Health & Solvency","plainEnglishName":"Piggy Bank vs. IOUs","description":"Balance-sheet strength: cash, debt, liquidity, and solvency.","metrics":[{"id":"cash_and_equivalents","name":"Cash & Equivalents","category":"balance_sheet","beginnerDescription":"Cash on hand plus safe, instant short-term holdings.","formula":"Cash + Bank Balances + Short-Term T-Bills","analogy":"Checking cash and short-term T-bills ready right away for emergencies."},{"id":"total_debt","name":"Total Debt","category":"balance_sheet","beginnerDescription":"Combined sum of all short- and long-term debt.","formula":"Short-Term Debt + Long-Term Debt","analogy":"Adding up every loan, credit line, and bond owed across all maturities."},{"id":"net_debt","name":"Net Debt","category":"balance_sheet","beginnerDescription":"Debt left if all cash paid down loans today.","formula":"Total Debt − Cash & Equivalents","analogy":"Owing a $200k mortgage with $50k in savings leaves $150k in net debt."},{"id":"book_value","name":"Book Value (Shareholders' Equity)","category":"balance_sheet","beginnerDescription":"Net worth left after paying off all debts.","formula":"Total Assets − Total Liabilities","analogy":"A $400k house with a $250k mortgage leaves $150k in net equity."},{"id":"debt_to_equity","name":"Debt-to-Equity (D/E)","category":"balance_sheet","beginnerDescription":"Borrowed money compared to owners' equity cushion.","formula":"Total Debt / Total Shareholders' Equity","idealRange":{"good":"0.4x","average":"1.0x","weak":"2.0x+"},"analogy":"Small down payment (high debt vs. equity) vs. large down payment (low debt vs. equity)."},{"id":"debt_to_assets","name":"Debt-to-Assets","category":"balance_sheet","beginnerDescription":"Share of total assets financed through debt.","formula":"Total Debt / Total Assets","idealRange":{"good":"0.25","average":"0.40","weak":"0.65+"},"analogy":"Owing $3M on $10M of warehouses and trucks means 30% is debt-funded."},{"id":"current_ratio","name":"Current Ratio","category":"balance_sheet","beginnerDescription":"Ability to pay 12-month bills with short-term assets.","formula":"Current Assets / Current Liabilities","idealRange":{"good":"2.0x","average":"1.3x","weak":"0.9x"},"analogy":"Having $20k in cash, receivables, and stock to cover $10k of bills due this year (2.0x)."},{"id":"quick_ratio","name":"Quick Ratio","category":"balance_sheet","beginnerDescription":"Ability to pay near-term bills without selling inventory.","formula":"(Cash + Marketable Sec. + Receivables) / Current Liab.","idealRange":{"good":"1.3x+","average":"1.0x","weak":"0.5x"},"analogy":"Paying due bills using only cash and billed invoices without selling shelf stock."},{"id":"interest_coverage","name":"Interest Coverage","category":"balance_sheet","beginnerDescription":"Times operating profit can cover loan interest.","formula":"Operating Income (EBIT) / Interest Expense","idealRange":{"good":"5x+","average":"3.5x","weak":"1.5x"},"analogy":"Earning $10k against a $2k interest bill covers interest 5 times over."},{"id":"working_capital","name":"Working Capital","category":"balance_sheet","beginnerDescription":"Short-term cash cushion left after near-term bills.","formula":"Current Assets − Current Liabilities","analogy":"Spare cash left in the bank after setting aside money for upcoming bills."}]},{"id":"dividends_buybacks","name":"Shareholder Returns & Capital Allocation","plainEnglishName":"Sharing the Profits","description":"Dividends, buybacks, and total cash returned to shareholders.","metrics":[{"id":"dividend_per_share","name":"Dividend Per Share","category":"dividends_buybacks","beginnerDescription":"Annual cash dividend paid per share owned.","formula":"Total Dividends Paid / Total Shares Outstanding","analogy":"A rental unit paying $3/year per share—100 shares pays $300 in cash."},{"id":"dividend_yield","name":"Dividend Yield","category":"dividends_buybacks","beginnerDescription":"Annual cash dividend as a percentage of share price.","formula":"Annual Dividend Per Share / Share Price","idealRange":{"good":"3.5%","average":"1.8%","weak":"8%+"},"analogy":"A $100 share paying $4/year yields 4%—a sudden 10% yield often warns of a cut."},{"id":"payout_ratio","name":"Payout Ratio","category":"dividends_buybacks","beginnerDescription":"Percentage of profits paid out as dividends.","formula":"Dividends Per Share / EPS","idealRange":{"good":"40%","average":"65%","weak":"85%+"},"analogy":"Earning $100k, paying $45k in dividends (45%), and keeping $55k to reinvest."},{"id":"dividend_growth_rate","name":"Dividend Growth Rate","category":"dividends_buybacks","beginnerDescription":"Annual percentage rate dividends increase.","formula":"(Current Annual Div − Prior Div) / Prior Div","idealRange":{"good":"8%+","average":"5%","weak":"0%"},"analogy":"An 8% annual dividend raise beating 3% inflation grows real income."},{"id":"ex_dividend_date","name":"Ex-Dividend Date","category":"dividends_buybacks","beginnerDescription":"Cutoff date to own stock for the next dividend.","formula":"1 Business Day Before Record Date","analogy":"Cut-off day to hold the stock before payout eligibility closes."},{"id":"buyback_yield","name":"Buyback Yield","category":"dividends_buybacks","beginnerDescription":"Percentage of market value bought back and retired.","formula":"Net Share Buybacks / Market Cap","idealRange":{"good":"2.5%+","average":"1.2%","weak":"0%"},"analogy":"Four 25% partners: buying out and retiring one partner gives each remaining partner 33.3%."},{"id":"shareholder_yield","name":"Shareholder Yield","category":"dividends_buybacks","beginnerDescription":"Total cash returned via dividends and net buybacks.","formula":"Dividend Yield + Buyback Yield (net)","idealRange":{"good":"5.5%+","average":"3.5%","weak":"0%"},"analogy":"Combining cash dividends and net share buybacks into one total owner payout."}]},{"id":"risk_momentum","name":"Risk, Momentum & Market Sentiment","plainEnglishName":"Rollercoasters & Players","description":"Volatility, momentum, and who owns the stock.","metrics":[{"id":"beta","name":"Beta","category":"risk_momentum","beginnerDescription":"Price swing sensitivity vs. the overall market.","formula":"Covariance(Stock, Market) / Variance(Market)","idealRange":{"good":"0.85","average":"1.15","weak":"1.6+"},"analogy":"A 10% market move means ~6% swing for a 0.6 Beta stock vs. ~16% for a 1.6 Beta stock."},{"id":"alpha","name":"Alpha","category":"risk_momentum","beginnerDescription":"Return earned above what risk predicted.","formula":"Actual Return − CAPM Expected Return","idealRange":{"good":"2%+","average":"0%","weak":"-2%"},"analogy":"Getting 13% return when a 10% return was expected for that risk level (+3% alpha)."},{"id":"standard_deviation","name":"Standard Deviation","category":"risk_momentum","beginnerDescription":"How widely returns bounce around their average.","formula":"Square Root of Variance of Returns","idealRange":{"good":"12%","average":"20%","weak":"35%+"},"analogy":"Cruise control around 60 mph vs. swinging between 30 mph and 90 mph."},{"id":"sharpe_ratio","name":"Sharpe Ratio","category":"risk_momentum","beginnerDescription":"Excess return earned per unit of volatility risk.","formula":"(Portfolio Return − Risk-Free Rate) / Std Dev","idealRange":{"good":"1.5+","average":"1.1","weak":"0.5"},"analogy":"Whether extra return over safe T-bills is worth the bumpy price ride."},{"id":"max_drawdown","name":"Max Drawdown","category":"risk_momentum","beginnerDescription":"Largest peak-to-trough percentage drop suffered.","formula":"(Trough Value − Peak Value) / Peak Value","idealRange":{"good":"12%","average":"22%","weak":"50%+"},"analogy":"Worst historical drop from a high peak down to the lowest trough."},{"id":"rsi","name":"RSI (Relative Strength Index)","category":"risk_momentum","beginnerDescription":"0–100 momentum gauge of recent price speed.","formula":"100 − [100 / (1 + Avg Gain / Avg Loss)]","idealRange":{"good":"50","average":"30/70","weak":"20/80"},"analogy":"Above 70 often looks overheated (overbought); below 30 looks beaten down (oversold)."},{"id":"moving_averages","name":"Moving Averages (50-Day / 200-Day)","category":"risk_momentum","beginnerDescription":"Rolling average price line smoothing daily noise.","formula":"Sum of Closing Prices Over N Days / N","analogy":"Using a 50- or 200-day average temperature instead of one day's weather to see the season."},{"id":"short_interest","name":"Short Interest","category":"risk_momentum","beginnerDescription":"Shares borrowed and sold betting price drops.","formula":"Total Shares Sold Short & Not Covered","analogy":"Borrowed shares sold now in hopes of buying them back cheaper later."},{"id":"short_float","name":"Short Float","category":"risk_momentum","beginnerDescription":"Percentage of public float sold short.","formula":"Short Interest / Public Float","idealRange":{"good":"4%","average":"10%","weak":"20%+"},"analogy":"25% short float means heavy bearish bets—and potential short-squeeze fuel."},{"id":"days_to_cover","name":"Days to Cover","category":"risk_momentum","beginnerDescription":"Trading days needed for shorts to buy back shares.","formula":"Short Interest / Average Daily Volume","idealRange":{"good":"2","average":"5","weak":"10+"},"analogy":"How long a crowd takes to exit one door if everyone rushes out at once."},{"id":"institutional_ownership","name":"Institutional Ownership","category":"risk_momentum","beginnerDescription":"Percentage owned by funds, banks, and institutions.","formula":"Shares Held by Institutions / Shares Outstanding","idealRange":{"good":"70%","average":"45%","weak":"15%"},"analogy":"How much large funds and institutions own—usually signaling deeper liquidity."},{"id":"insider_ownership","name":"Insider Ownership","category":"risk_momentum","beginnerDescription":"Percentage owned by executives, founders, and directors.","formula":"Shares Held by Insiders / Shares Outstanding","idealRange":{"good":"15%","average":"6%","weak":"1%"},"analogy":"A chef-owner eating their own cooking—leaders have skin in the game."}]}];
+
+    const QUICK_TICKERS = ['VOO', 'QQQ', 'BTC'];
+    const state = { mode: 'pro', category: 'all', ticker: 'VOO' };
+
+    const totalMetrics = DATA.reduce(function (acc, cat) { return acc + cat.metrics.length; }, 0);
+    document.getElementById('totalCount').textContent = String(totalMetrics);
+
+    function hashString(input) {
+      var hash = 0;
+      for (var i = 0; i < input.length; i += 1) {
+        hash = (hash << 5) - hash + input.charCodeAt(i);
+        hash |= 0;
+      }
+      return Math.abs(hash);
+    }
+
+    function placeholderValue(metric, ticker) {
+      var seed = hashString(ticker + ':' + metric.id);
+      var rand = (seed % 10000) / 10000;
+      var name = metric.name.toLowerCase();
+
+      if (name.indexOf('date') !== -1) {
+        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return months[seed % 12] + ' ' + (1 + (seed % 28)) + ', 2026';
+      }
+
+      var percentKeys = ['yield', 'margin', 'growth', 'payout', 'ownership', 'short float', 'fcf conversion', 'roe', 'roa', 'roic', 'return on'];
+      for (var p = 0; p < percentKeys.length; p += 1) {
+        if (name.indexOf(percentKeys[p]) !== -1) return (rand * 45 + 1).toFixed(1) + '%';
+      }
+
+      var multipleKeys = ['p/e', 'peg', 'p/s', 'p/b', 'p/fcf', 'ev/', 'ev/ebitda', 'ev/sales', 'ratio', 'turnover', 'beta', 'sharpe', 'coverage', 'days to cover', 'relative volume', 'debt-to'];
+      for (var m = 0; m < multipleKeys.length; m += 1) {
+        if (name.indexOf(multipleKeys[m]) !== -1) return (rand * 25 + 0.5).toFixed(2) + 'x';
+      }
+
+      var shareKeys = ['volume', 'shares outstanding', 'short interest', 'float'];
+      for (var s = 0; s < shareKeys.length; s += 1) {
+        if (name.indexOf(shareKeys[s]) !== -1) return (rand * 90 + 10).toFixed(1) + 'M';
+      }
+
+      var moneyKeys = ['price', 'cap', 'value', 'cash', 'debt', 'revenue', 'profit', 'income', 'ebitda', 'flow', 'capex', 'capital', 'eps', 'dividend', 'equity'];
+      var isMoney = false;
+      for (var k = 0; k < moneyKeys.length; k += 1) {
+        if (name.indexOf(moneyKeys[k]) !== -1) { isMoney = true; break; }
+      }
+      if (isMoney) {
+        var bigKeys = ['cap', 'enterprise value', 'cash', 'debt', 'revenue', 'profit', 'income', 'ebitda', 'flow', 'capex', 'capital', 'equity'];
+        var isBig = false;
+        for (var b = 0; b < bigKeys.length; b += 1) {
+          if (name.indexOf(bigKeys[b]) !== -1) { isBig = true; break; }
+        }
+        return isBig ? '$' + (rand * 900 + 100).toFixed(1) + 'B' : '$' + (rand * 500 + 10).toFixed(2);
+      }
+
+      return (rand * 100).toFixed(2);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function badgesHtml(metric) {
+      if (!metric.idealRange) return '';
+      var r = metric.idealRange;
+      return (
+        '<div class="mt-3 flex flex-wrap items-center gap-1.5">' +
+          '<span class="badge-good inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none">Good ' + escapeHtml(r.good) + '</span>' +
+          '<span class="badge-avg inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none">Avg ' + escapeHtml(r.average) + '</span>' +
+          '<span class="badge-weak inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none">Weak ' + escapeHtml(r.weak) + '</span>' +
+        '</div>'
+      );
+    }
+
+    function cardHtml(metric) {
+      var value = placeholderValue(metric, state.ticker);
+      var bottom = state.mode === 'pro'
+        ? '<p class="font-mono text-[11px] leading-relaxed text-silver">' + escapeHtml(metric.formula || 'No formula available.') + '</p>'
+        : '<p class="text-xs leading-relaxed text-muted">' + escapeHtml(metric.beginnerDescription) + '</p>';
+
+      var analogy = '';
+      if (state.mode === 'beginner' && metric.analogy) {
+        analogy =
+          '<div class="analogy-wrap">' +
+            '<div class="mt-3 rounded-lg border border-hairline bg-[#0A0E16] p-2.5">' +
+              '<span class="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-silver">Everyday Analogy</span>' +
+              '<p class="text-xs leading-relaxed text-silver">' + escapeHtml(metric.analogy) + '</p>' +
+            '</div>' +
+          '</div>';
+      }
+
+      return (
+        '<article tabindex="0" class="metric-card flex flex-col p-4">' +
+          '<h3 class="text-[13px] font-medium leading-snug text-silver">' + escapeHtml(metric.name) + '</h3>' +
+          '<div class="mt-2 font-mono text-[26px] font-semibold leading-none tracking-tight text-cloud tabular-nums">' + escapeHtml(value) + '</div>' +
+          badgesHtml(metric) +
+          '<div class="mt-auto pt-3">' +
+            '<div class="border-t border-[#151C2A] pt-3">' + bottom + '</div>' +
+            analogy +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    function renderQuickPicks() {
+      var host = document.getElementById('quickPicks');
+      host.innerHTML = QUICK_TICKERS.map(function (chip) {
+        return '<button type="button" data-ticker="' + chip + '" aria-pressed="' + (state.ticker === chip) + '" class="quick-pick rounded-full px-3 py-1 font-mono text-[11px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]/60">' + chip + '</button>';
+      }).join('');
+      host.querySelectorAll('button').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.ticker = btn.dataset.ticker;
+          render();
+        });
+      });
+    }
+
+    function renderPills() {
+      var host = document.getElementById('categoryPills');
+      var html = '<button type="button" data-category="all" aria-pressed="' + (state.category === 'all') + '" class="filter-pill rounded-full px-3 py-1.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]/60">' +
+        'All<span class="ml-1 tabular-nums opacity-70">' + totalMetrics + '</span></button>';
+
+      DATA.forEach(function (cat) {
+        var label = state.mode === 'pro' ? cat.name : cat.plainEnglishName;
+        html += '<button type="button" data-category="' + escapeHtml(cat.id) + '" aria-pressed="' + (state.category === cat.id) + '" class="filter-pill rounded-full px-3 py-1.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]/60">' +
+          escapeHtml(label) + '<span class="ml-1 tabular-nums opacity-70">' + cat.metrics.length + '</span></button>';
+      });
+
+      host.innerHTML = html;
+      host.querySelectorAll('button').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.category = btn.dataset.category;
+          renderPills();
+          renderSections();
+        });
+      });
+    }
+
+    function renderSections() {
+      var host = document.getElementById('sections');
+      var cats = DATA.filter(function (cat) {
+        return state.category === 'all' || cat.id === state.category;
+      });
+
+      if (!cats.length) {
+        host.innerHTML = '<div class="rounded-xl border border-hairline bg-surface p-12 text-center"><p class="text-sm font-semibold text-cloud">No metrics found</p><p class="mt-1 text-xs text-muted">Try a different category.</p></div>';
+        return;
+      }
+
+      host.innerHTML = cats.map(function (cat) {
+        var label = state.mode === 'pro' ? cat.name : cat.plainEnglishName;
+        return (
+          '<section class="animate-fade-in">' +
+            '<div class="mb-3 flex flex-wrap items-center gap-2.5">' +
+              '<h2 class="text-sm font-semibold tracking-tight text-cloud">' + escapeHtml(label) + '</h2>' +
+              '<span class="rounded-full border border-hairline bg-surface px-2 py-0.5 text-[11px] font-medium text-silver tabular-nums">' + cat.metrics.length + ' metrics</span>' +
+            '</div>' +
+            '<p class="-mt-1 mb-4 text-xs text-muted">' + escapeHtml(cat.description) + '</p>' +
+            '<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">' +
+              cat.metrics.map(cardHtml).join('') +
+            '</div>' +
+          '</section>'
+        );
+      }).join('');
+    }
+
+    function renderModeToggle() {
+      document.querySelectorAll('#modeToggle button').forEach(function (btn) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.mode === state.mode));
+      });
+    }
+
+    function render() {
+      document.getElementById('activeTicker').textContent = state.ticker;
+      renderModeToggle();
+      renderQuickPicks();
+      renderPills();
+      renderSections();
+    }
+
+    document.getElementById('modeToggle').addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-mode]');
+      if (!btn) return;
+      state.mode = btn.dataset.mode;
+      render();
+    });
+
+    document.getElementById('searchForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = document.getElementById('searchInput');
+      var next = input.value.trim().toUpperCase();
+      if (next) {
+        state.ticker = next;
+        input.value = '';
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
